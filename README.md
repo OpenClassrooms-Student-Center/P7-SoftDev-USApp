@@ -30,6 +30,11 @@ The app is powered by [JSON files](https://www.tutorialspoint.com/json/json_quic
 * `competitions.json` - list of competitions
 * `clubs.json` - list of clubs with relevant information. Inspect this file to find email addresses you can use to login.
 
+Competition dates use `YYYY-MM-DD HH:MM:SS` in the server's local time zone.
+Bookings close at the start time. Because the stored timestamps have no time
+zone offset, avoid ambiguous or nonexistent local times during daylight-saving
+transitions.
+
 ### Testing
 
 The project uses [pytest](https://docs.pytest.org/). You should also use [coverage](https://coverage.readthedocs.io/) to create a coverage report.

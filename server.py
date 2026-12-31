@@ -1,10 +1,23 @@
-from flask import Flask, flash, redirect, render_template, request, session, url_for
+from datetime import datetime
+
+from flask import Flask, abort, flash, redirect, render_template, request, session, url_for
 
 from provider import get_clubs, get_competitions
 
 app = Flask(__name__)
 # You should change the secret key in production!
 app.secret_key = "something_special"
+
+
+def _ensure_registration_open(competition):
+    competition_start = datetime.strptime(
+        competition["date"], "%Y-%m-%d %H:%M:%S"
+    ).astimezone()
+    if datetime.now().astimezone() >= competition_start:
+        abort(
+            403,
+            description="The competition date has already passed or its start time has been reached.",
+        )
 
 
 @app.route("/")
@@ -47,6 +60,7 @@ def book(competition):
     found_competition = matching_comps[0]
 
     if found_competition:
+        _ensure_registration_open(found_competition)
         return render_template("booking.html", club=club, competition=found_competition)
     else:
         flash("Something went wrong-please try again")
@@ -64,6 +78,8 @@ def book_spots():
     ]
 
     competition = matching_comps[0]
+
+    _ensure_registration_open(competition)
 
     spots_required = int(request.form["spots"])
     competition["spotsAvailable"] = int(competition["spotsAvailable"]) - spots_required
