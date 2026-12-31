@@ -30,6 +30,14 @@ The app is powered by [JSON files](https://www.tutorialspoint.com/json/json_quic
 * `competitions.json` - list of competitions
 * `clubs.json` - list of clubs with relevant information. Inspect this file to find email addresses you can use to login.
 
+Bookings are recorded per club and competition in `clubs.json`. A club may
+book up to 12 spots per competition, across multiple bookings; each spot costs
+one point. Successful bookings update the club's points and booking totals in
+that file. Existing registrations made before booking totals were recorded
+cannot be counted automatically. The application needs write access to the
+data directory and uses a lock file to coordinate concurrent bookings.
+Competition availability is not persisted.
+
 ### Testing
 
 The project uses [pytest](https://docs.pytest.org/). You should also use [coverage](https://coverage.readthedocs.io/) to create a coverage report.

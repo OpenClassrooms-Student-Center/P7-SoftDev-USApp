@@ -1,6 +1,12 @@
-from flask import Flask, flash, redirect, render_template, request, session, url_for
+from flask import Flask, abort, flash, redirect, render_template, request, session, url_for
 
-from provider import get_clubs, get_competitions
+from provider import (
+    BookingLimitExceeded,
+    InsufficientPoints,
+    get_clubs,
+    get_competitions,
+    register_spots,
+)
 
 app = Flask(__name__)
 # You should change the secret key in production!
@@ -21,7 +27,7 @@ def login():
     email = request.form["email"]
 
     club = [item for item in clubs if item["email"] == email][0]
-    session["club"] = club
+    session["club"] = {key: value for key, value in club.items() if key != "bookings"}
 
     return redirect(url_for("summary"))
 
@@ -30,7 +36,10 @@ def login():
 def summary():
     """Custom "homepage" for logged in users"""
 
-    club = session["club"]
+    email = session["club"]["email"]
+    club = next((item for item in get_clubs() if item["email"] == email), None)
+    if club is None:
+        abort(401, description="This club is no longer registered.")
     competitions = get_competitions()
 
     return render_template("welcome.html", club=club, competitions=competitions)
@@ -66,8 +75,26 @@ def book_spots():
     competition = matching_comps[0]
 
     spots_required = int(request.form["spots"])
+    if spots_required <= 0:
+        abort(400, description="The number of spots must be positive.")
+
+    try:
+        club = register_spots(club["email"], competition["name"], spots_required)
+    except BookingLimitExceeded:
+        abort(
+            403,
+            description=(
+                "Something went wrong-please try again. "
+                "Your club has reached the registration limit for this competition."
+            ),
+        )
+    except InsufficientPoints:
+        abort(403, description="Your club does not have enough points.")
+
+    session["club"] = {key: value for key, value in club.items() if key != "bookings"}
     competition["spotsAvailable"] = int(competition["spotsAvailable"]) - spots_required
     flash("Great-booking complete!")
+
     return render_template("welcome.html", club=club, competitions=competitions)
 
 

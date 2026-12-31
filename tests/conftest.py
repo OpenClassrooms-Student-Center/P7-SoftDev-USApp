@@ -1,4 +1,8 @@
+import json
+
 import pytest
+
+from provider import get_clubs
 
 
 def mock_clubs():
@@ -27,12 +31,14 @@ def mock_competitions():
 
 
 @pytest.fixture(autouse=True)
-def mock_data_provider(monkeypatch):
+def mock_data_provider(monkeypatch, tmp_path):
     """
     This fixture will be automatically used in test functions.
 
-    We patch `server.get_clubs`, because that's where the get_clubs function is used.
+    Clubs are isolated in a temporary JSON file for each test.
     """
 
-    monkeypatch.setattr("server.get_clubs", mock_clubs)
+    (tmp_path / "clubs.json").write_text(json.dumps({"clubs": mock_clubs()}))
+    monkeypatch.setattr("provider.DATA_FOLDER", str(tmp_path))
+    monkeypatch.setattr("server.get_clubs", get_clubs)
     monkeypatch.setattr("server.get_competitions", mock_competitions)
