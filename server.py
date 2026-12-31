@@ -1,4 +1,15 @@
-from flask import Flask, flash, redirect, render_template, request, session, url_for
+"""Application routing for the GUDLFT application using Flask framework."""
+
+from flask import (
+    Flask,
+    abort,
+    flash,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
 
 from provider import get_clubs, get_competitions
 
@@ -20,7 +31,10 @@ def login():
     clubs = get_clubs()
     email = request.form["email"]
 
-    club = [item for item in clubs if item["email"] == email][0]
+    club = next((item for item in clubs if item["email"] == email), None)
+    if club is None:
+        abort(401, description="This email is not registered to a club.")
+
     session["club"] = club
 
     return redirect(url_for("summary"))
@@ -66,6 +80,15 @@ def book_spots():
     competition = matching_comps[0]
 
     spots_required = int(request.form["spots"])
+    if spots_required > int(club["points"]):
+        abort(
+            403,
+            description=(
+                "Something went wrong-please try again. "
+                "Your club does not have enough points to complete this registration."
+            ),
+        )
+
     competition["spotsAvailable"] = int(competition["spotsAvailable"]) - spots_required
     flash("Great-booking complete!")
     return render_template("welcome.html", club=club, competitions=competitions)
